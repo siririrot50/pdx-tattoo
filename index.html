@@ -841,7 +841,7 @@
         <div class="field">
           <label for="unitPin">รหัสส่งงานของหน่วย *</label>
           <div class="date-wrap">
-            <input type="password" id="unitPin" placeholder="กรอกรหัสผ่านหน่วย" inputmode="numeric" />
+            <input type="password" id="unitPin" placeholder="กรอกรหัสผ่านหน่วย" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" />
             <button type="button" class="date-btn" id="togglePinBtn" title="แสดง/ซ่อนรหัสผ่าน" aria-label="แสดงหรือซ่อนรหัสผ่าน">
               <svg id="eyeIconOpen" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -1269,13 +1269,35 @@
           im.src = imgUrl;
         });
 
+        const w = sourceCanvas.width;
+        const h = sourceCanvas.height;
         const outCanvas = document.createElement("canvas");
-        outCanvas.width = sourceCanvas.width;
-        outCanvas.height = sourceCanvas.height;
+        outCanvas.width = w;
+        outCanvas.height = h;
         const oCtx = outCanvas.getContext("2d");
-        oCtx.fillStyle = "#ffffff";
-        oCtx.fillRect(0, 0, outCanvas.width, outCanvas.height);
-        oCtx.drawImage(cutImg, 0, 0, outCanvas.width, outCanvas.height);
+
+        // Soft Studio White gradient (natural lighting, still passes white background checks)
+        const grad = oCtx.createRadialGradient(
+          w * 0.5, h * 0.42, Math.min(w, h) * 0.12,
+          w * 0.5, h * 0.5, Math.max(w, h) * 0.78
+        );
+        grad.addColorStop(0, "#ffffff");
+        grad.addColorStop(0.7, "#fafbfc");
+        grad.addColorStop(1, "#f1f3f6");
+        oCtx.fillStyle = grad;
+        oCtx.fillRect(0, 0, w, h);
+
+        // Subtle studio drop shadow behind the subject so edges blend naturally
+        oCtx.save();
+        oCtx.shadowColor = "rgba(15, 23, 42, 0.16)";
+        oCtx.shadowBlur = Math.max(12, Math.round(Math.min(w, h) * 0.022));
+        oCtx.shadowOffsetX = 0;
+        oCtx.shadowOffsetY = Math.max(4, Math.round(h * 0.006));
+        oCtx.drawImage(cutImg, 0, 0, w, h);
+        oCtx.restore();
+
+        // Crisp foreground pass with very gentle anti-alias smoothing
+        oCtx.drawImage(cutImg, 0, 0, w, h);
         return outCanvas;
       } catch (err) {
         console.warn("Background removal fallback:", err);
